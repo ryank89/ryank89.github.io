@@ -3,7 +3,7 @@ name: Down Six weekly challenge
 # Run it by hand if the play data was late. A challenge that is already out does not change by itself.
 on:
   schedule:
-    - cron: "23 14 * * 2"
+    - cron: "7 16 * * 2" # after 16:00 UTC, when the new week and its leaderboard open
   workflow_dispatch:
     inputs:
       date: { description: "Make the week of another day, like 2026-12-29. Empty = today", default: "" }
