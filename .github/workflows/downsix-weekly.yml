@@ -1,0 +1,32 @@
+name: Down Six weekly challenge
+# Every Tuesday: last week's three biggest late drives, pro and college, into downsix/weekly.json for the Down Six iPhone game.
+# Run it by hand if the play data was late. A challenge that is already out does not change by itself.
+on:
+  schedule:
+    - cron: "23 14 * * 2"
+  workflow_dispatch:
+    inputs:
+      date: { description: "Make the week of another day, like 2026-12-29. Empty = today", default: "" }
+permissions:
+  contents: write
+  pages: write
+concurrency: { group: downsix-weekly }
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-python@v6.2.0
+        with: { python-version: "3.13" }
+      - run: pip install --quiet "pandas==3.0.5" "pyarrow==22.0.0"
+      - env: { DAY: "${{ inputs.date }}" }
+        run: |
+          if [ -n "$DAY" ]; then python3 .github/downsix/weekly.py --date "$DAY"; else python3 .github/downsix/weekly.py; fi
+          python3 -c "import json; w=json.load(open('downsix/weekly.json')); assert w['v']==1 and all(len(w[k]['drives'])==3 for k in ('pro','college'))"
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downsix/weekly.json; git diff --cached --quiet && { echo "nothing new"; exit 0; }
+          git commit -qm "Down Six: this week's drives"; git pull -q --rebase; git push -q
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "::warning::could not ask for a page build"
